@@ -145,6 +145,11 @@ class ServerDialog(QDialog):
         if not server.user:
             QMessageBox.warning(self, T('Server WebODM'), T('Indica l\'utente.'))
             return
+        if plain_http_remote(server.url) and not ask_yes_no(
+                self, T('Server WebODM'),
+                T("{u} usa HTTP senza cifratura e non e' un indirizzo locale: utente e password verrebbero inviati "
+                  "in chiaro sulla rete. Continuare comunque?", u=server.url)):
+            return
         pw = self.pw.text()
         server = self.ctl.save_server(server, pw, self.remember.isChecked())
         self.connectRequested.emit(server, pw)

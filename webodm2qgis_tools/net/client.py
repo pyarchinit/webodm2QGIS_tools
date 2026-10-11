@@ -14,6 +14,7 @@ from ..core.urls import normalize_base_url
 from ..i18n import T
 
 TIMEOUT_MS = 30000
+MAX_BODY = 64 * 1024 * 1024          # una risposta JSON/immagine piu' grande e' sospetta: non si carica in memoria
 
 
 class ApiError(Exception):
@@ -155,7 +156,10 @@ class WebODMClient(QObject):
                 data = None
                 if err is None:
                     try:
-                        data = json.loads(bytes(reply.readAll()).decode('utf-8'))
+                        raw = bytes(reply.readAll())
+                        if len(raw) > MAX_BODY:
+                            raise ValueError('risposta troppo grande')
+                        data = json.loads(raw.decode('utf-8'))
                     except ValueError:
                         err = ApiError('badjson', T('Risposta non valida dal server'))
                 reply.deleteLater()
@@ -170,6 +174,8 @@ class WebODMClient(QObject):
             def done():
                 err = classify(reply)
                 data = bytes(reply.readAll()) if err is None else None
+                if data is not None and len(data) > MAX_BODY:
+                    data, err = None, ApiError('badjson', T('Risposta non valida dal server'))
                 reply.deleteLater()
                 cb2(data, err)
             reply.finished.connect(done)

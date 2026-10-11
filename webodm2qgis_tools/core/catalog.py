@@ -61,6 +61,8 @@ def odm_products(task):
     """Prodotti standard di ODM presenti in `task.available_assets`."""
     out = []
     for asset in task.available_assets:
+        if safe_filename(asset) is None:           # il nome arriva dal server: niente percorsi ne' caratteri vietati
+            continue
         info = ASSETS.get(asset)
         if info is None:
             label, group, kind = asset, 'Altro', 'file'

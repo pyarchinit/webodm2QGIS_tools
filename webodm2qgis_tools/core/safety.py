@@ -43,6 +43,7 @@ def extract_zip_safe(zip_path, dest, max_total=40 * 1024 ** 3):
     """Decomprime senza permettere scritture fuori da `dest` (zip slip) ne' archivi spropositati.
     Restituisce la lista dei file scritti; solleva ValueError se l'archivio e' sospetto."""
     written = []
+    total = 0
     with zipfile.ZipFile(zip_path) as z:
         infos = z.infolist()
         if sum(i.file_size for i in infos) > max_total:
@@ -63,6 +64,9 @@ def extract_zip_safe(zip_path, dest, max_total=40 * 1024 ** 3):
                     chunk = src.read(1024 * 1024)
                     if not chunk:
                         break
+                    total += len(chunk)
+                    if total > max_total:        # l'intestazione dell'ZIP puo' mentire sulla dimensione: si conta il reale
+                        raise ValueError('archivio troppo grande')
                     out.write(chunk)
             written.append(target)
     return written

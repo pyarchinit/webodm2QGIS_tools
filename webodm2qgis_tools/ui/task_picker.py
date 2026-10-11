@@ -1,4 +1,6 @@
 """Finestra "Scegli progetto e task": ricerca, stato, anteprima."""
+import html
+
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QPixmap
 from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
@@ -142,7 +144,7 @@ class TaskPicker(QDialog):
             self.detail.setText('')
             return
         t = item.data(0, Qt.ItemDataRole.UserRole)
-        lines = ['<b>%s</b>' % t.label, T('Stato: {s}', s=status_label(t.status)), T('Foto: {n}', n=t.images_count)]
+        lines = ['<b>%s</b>' % html.escape(t.label), T('Stato: {s}', s=status_label(t.status)), T('Foto: {n}', n=t.images_count)]
         if t.georeferenced:
             lines.append(T('Georiferito: {e}', e=('EPSG:%d' % t.epsg) if t.epsg else T('(WKT)')))
         else:

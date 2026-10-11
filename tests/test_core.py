@@ -281,6 +281,25 @@ check([a.code for a in placement.crs_problems(True, False, False)] == ['P09'], '
 check(placement.placed_name('a', set()) == 'a_posizionato.vrt', 'nome libero')
 check(placement.placed_name('a', {'a_posizionato.vrt', 'a_posizionato_2.vrt'}) == 'a_posizionato_3.vrt', 'nome libero con suffisso')
 
+# ---- sicurezza (audit) ----------------------------------------------------------------------------------
+check(urls.same_origin('http://127.0.0.1:29800/login/?next=/', 'http://127.0.0.1:29800'), 'stessa origine')
+check(urls.same_origin('https://odm.example.org/login', 'https://odm.example.org:443'), 'porta predefinita https')
+for evil_url in ['http://evil.example/login', 'http://127.0.0.1:29801/login', 'https://127.0.0.1:29800/login',
+                 'http://127.0.0.1.evil.example/login', 'http://127.0.0.1:29800@evil.example/login', '', 'login']:
+    check(not urls.same_origin(evil_url, 'http://127.0.0.1:29800'), 'origine diversa accettata: %r' % evil_url)
+tk_bad = Task.from_json({'id': TID, 'name': 'x', 'status': 40,
+                         'available_assets': ['orthophoto.tif', '../../evil.bat', 'a/b.tif', 'C:\\x.exe', 'ok.zip', 'x:ads']}, 7)
+check([p.key for p in catalog.odm_products(tk_bad) if p.kind != 'xyz'] == ['orthophoto.tif', 'ok.zip'],
+      'asset con nomi ostili scartati: %s' % [p.key for p in catalog.odm_products(tk_bad)])
+bomb = os.path.join(tempfile.mkdtemp(), 'bomba.zip')
+with zipfile.ZipFile(bomb, 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('grande.bin', b'\0' * (3 * 1024 * 1024))
+try:
+    safety.extract_zip_safe(bomb, os.path.join(tempfile.mkdtemp(), 'o'), max_total=1024 * 1024)
+    check(False, 'ZIP oltre il limite estratto')
+except ValueError:
+    pass
+
 # ---- i18n -----------------------------------------------------------------------------------------
 i18n.set_language('it_IT')
 check(i18n.T('Ciao {n}', n=3) == 'Ciao 3', 'T italiano con segnaposto')

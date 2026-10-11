@@ -278,6 +278,49 @@ try:
           'nuvola scalata in CRS locale, nel sottogruppo, spenta')
     check(any('P05' in c[1] for c in hooks.crs_calls), 'avviso P05 per la nuvola non georiferita')
 
+    # ---- progetto manomesso: nome file ostile, cartella e server presi dalle proprieta' del layer ------
+    outside = os.path.join(TMP, 'fuori_dalla_sessione')
+    os.makedirs(outside, exist_ok=True)
+    idx = pl.fields().indexOf('nome_file')
+    fid1 = f1.id()
+    pl.setCustomProperty('webodm2qgis/cache_dir', outside)            # una volta guidava la destinazione del download
+    pl.setCustomProperty('webodm2qgis/photos_dir', '')
+    n_before = len(server.log)
+    for evil_name in ('../../evil.bat', 'x.bat', 'a/b.jpg', 'C:\\Windows\\x.jpg', 'con.jpg'):
+        pl.dataProvider().changeAttributeValues({fid1: {idx: evil_name}})
+        hooks.opened.clear()
+        hooks.msgs.clear()
+        ctl.open_original(pl.id(), fid1)
+        check(not hooks.opened, 'nome ostile %r: nessuna apertura' % evil_name)
+        check(any('non valido' in m[1] for m in hooks.msgs), 'nome ostile %r: rifiutato con messaggio' % evil_name)
+    check(len(server.log) == n_before, 'nomi ostili: nessuna richiesta al server')
+    check(os.listdir(outside) == [], 'nulla scritto nella cartella indicata dalla proprieta\' del layer')
+    thumb2 = []
+    ctl.photo_thumbnail(pl.id(), fid1, 64, thumb2.append)
+    check(thumb2 == [None] and len(server.log) == n_before, 'miniatura con nome ostile: nessuna richiesta')
+    pl.dataProvider().changeAttributeValues({fid1: {idx: 'IMG1.jpg'}})
+    # server scritto nel progetto ma non tra quelli dell'utente: niente accesso (ne' anonimo)
+    f2b = next(f for f in pl.getFeatures() if f['nome_file'] == 'IMG2.jpg')
+    pl.setCustomProperty('webodm2qgis/server_url', 'http://127.0.0.1:9')
+    hooks.msgs.clear()
+    ctl.open_original(pl.id(), f2b.id())
+    check(any('collegati' in m[1].lower() for m in hooks.msgs) and len(server.log) == n_before,
+          'server non salvato: nessuna richiesta, solo un avviso')
+    pl.setCustomProperty('webodm2qgis/server_url', server.url)
+    # cartella della sessione presa dal progetto: va confermata al primo uso
+    ctl.session = sess_mod.Session('Rubata', outside)
+    ctl.session_from_project = True
+    asked = []
+    old_confirm = hooks.confirm
+    hooks.confirm = lambda text: (asked.append(text), False)[1]
+    ok_session = ctl.ensure_session()          # l'utente rifiuta: si ripiega sulla scelta di una sessione propria
+    hooks.confirm = old_confirm
+    check(asked and 'fuori_dalla_sessione' in asked[0], "cartella dal progetto: confermata con l'utente")
+    check(ok_session and ctl.session.folder != outside and ctl.session.name != 'Rubata',
+          'rifiuto: la cartella del progetto non resta (sessione ora: %s)' % ctl.session.to_dict())
+    check(not ctl.session_from_project, 'flag di conferma azzerato')
+    ctl.set_session(sess_mod.Session('Prova import', os.path.join(TMP, 'sessioni')))
+
     # ---- scatti / prospetti ------------------------------------------------------------------------
     ctl.load_products([prod['plugin:ortho:ortho_front']])
     idle(ctl)

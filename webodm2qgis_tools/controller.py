@@ -15,7 +15,9 @@ from qgis.PyQt.QtGui import QDesktopServices
 from . import i18n
 from .core import catalog, crs_guard, photos, session as sess_mod
 from .core.models import Product, Project, Server, Task
-from .core.safety import extract_zip_safe
+from urllib.parse import quote
+
+from .core.safety import IMAGE_EXT, extract_zip_safe, safe_filename, safe_join
 from .core.selection import ENTRY_KEY, ENTRY_SCOPE, Selection
 from .core.urls import normalize_base_url, plugin_api, task_api
 from .i18n import T
@@ -86,6 +88,7 @@ class Controller(QObject):
         self.plugin_scaled = False
         self.plugin_present = False
         self.plugin_epsg = None
+        self.session_from_project = False
         self.shot_layer_ids = {}                    # chiave prodotto -> id del layer dello scatto caricato
         self.selection = Selection()
         self.session = sess_mod.Session()
@@ -157,7 +160,8 @@ class Controller(QObject):
         for s in self.servers():
             if s.url == url:
                 return WebODMClient(url, self._creds_for(s), self)
-        return WebODMClient(url, None, self)
+        # indirizzo che non e' tra i server dell'utente (per esempio scritto in un progetto manomesso): nessun accesso
+        return None
 
     def connect_server(self, server, password=None):
         self.server = server
@@ -305,6 +309,7 @@ class Controller(QObject):
     # --- sessione di import --------------------------------------------------------------------
     def set_session(self, session):
         self.session = session
+        self.session_from_project = False
         self.selection.session_name = session.name
         self.selection.session_folder = session.folder
         if session.folder:
@@ -313,6 +318,15 @@ class Controller(QObject):
 
     def ensure_session(self):
         """True se c'e' una sessione valida (la chiede all'utente se manca)."""
+        if self.session.valid() and self.session_from_project:
+            # nome e cartella arrivano dal file di progetto: se e' stato manomesso potrebbero puntare ovunque
+            if not self.ui.confirm(T("Il progetto vuole salvare i file in questa cartella: {p} - Confermi?",
+                                     p=self.session.root or self.session.folder)):
+                self.session = sess_mod.Session()
+                self.session_from_project = False
+                self.sessionChanged.emit()
+            else:
+                self.session_from_project = False
         if self.session.valid():
             return True
         label = self.task.label if self.task else ''
@@ -330,6 +344,7 @@ class Controller(QObject):
         text, ok = QgsProject.instance().readEntry(ENTRY_SCOPE, ENTRY_KEY, '')
         self.selection = Selection.from_json(text if ok else '')
         self.session = sess_mod.Session(self.selection.session_name, self.selection.session_folder)
+        self.session_from_project = self.session.valid()          # da confermare al primo uso (vedi ensure_session)
         self.sessionChanged.emit()
         return self.selection
 
@@ -637,8 +652,6 @@ class Controller(QObject):
         if layer is None:
             self.ui.message('crit', T('Impossibile creare il layer delle foto'))
             return
-        layer.setCustomProperty(shots_points.PROP + 'cache_dir',
-                                self.session.file_path(self.task.label, self.task.id, 'foto', 'originali') or '')
         if frame == 'scaled':
             layers.add_to_group(layer, layers.ensure_group(LOCAL_GROUP, self._group()), visible=False)
         else:
@@ -826,6 +839,20 @@ class Controller(QObject):
             return None
         return layer, feat, shots_points.context(layer)
 
+    @staticmethod
+    def _photo_name(feat):
+        """Nome file della foto se e' un semplice nome di immagine (niente percorsi, solo estensioni immagine)."""
+        return safe_filename(feat['nome_file'], IMAGE_EXT)
+
+    @staticmethod
+    def _photo_cache_dir(layer):
+        """Cartella delle foto scaricate: sempre accanto al GeoPackage del layer, mai un percorso preso dalle
+        proprieta' del layer (che un progetto manomesso potrebbe puntare dove vuole)."""
+        src = (layer.source() or '').split('|')[0]
+        if not src or not os.path.isfile(src):
+            return ''
+        return os.path.join(os.path.dirname(os.path.abspath(src)), 'originali')
+
     def open_original(self, layer_id, fid, cb=None):
         """Apre la foto originale: cartella locale -> copia gia' scaricata -> server.
         Se non c'e' da nessuna parte lo scrive nel campo `originale` e lo dice."""
@@ -834,24 +861,29 @@ class Controller(QObject):
             self.ui.message('warn', T('Foto non trovata nel layer'))
             return
         layer, feat, ctx = ref
-        name = feat['nome_file']
+        # Il nome file e i dati del layer vengono dal progetto/GeoPackage, che puo' essere stato manomesso:
+        # si valida tutto prima di toccare il disco o la rete.
+        name = self._photo_name(feat)
+        if name is None:
+            self.ui.message('crit', T('Nome file della foto non valido: {n}', n=feat['nome_file']))
+            return
         local = photos.find_local(ctx['photos_dir'], name)
         if local:
             shots_points.set_original_state(layer, int(fid), photos.ORIG_YES)
             self.ui.open_file(local)
             return
-        cache_dir = layer.customProperty(shots_points.PROP + 'cache_dir') or ''
-        cached = os.path.join(cache_dir, name) if cache_dir else ''
+        cache_dir = self._photo_cache_dir(layer)
+        cached = safe_join(cache_dir, name) if cache_dir else None
         if cached and os.path.isfile(cached):
             shots_points.set_original_state(layer, int(fid), photos.ORIG_YES)
             self.ui.open_file(cached)
             return
         client = self.client_for(ctx['server_url'])
-        if client is None or not cache_dir:
-            self.ui.message('warn', T("Per scaricare l'originale collegati al server {u} e usa una sessione di import.",
-                                      u=ctx['server_url']))
+        if client is None or not cached:
+            self.ui.message('warn', T("Per scaricare l'originale collegati al server {u} (salvato tra i tuoi server) "
+                                      "e usa una sessione di import.", u=ctx['server_url']))
             return
-        path = task_api(int(ctx['project_id']), ctx['task_id'], 'images/download/' + name)
+        path = task_api(int(ctx['project_id']), ctx['task_id'], 'images/download/' + quote(name))
         self.busyChanged.emit(True, T('Controllo {f} sul server...', f=name))
 
         def probed(info, err):
@@ -902,7 +934,11 @@ class Controller(QObject):
         if client is None:
             cb(None)
             return
-        path = task_api(int(ctx['project_id']), ctx['task_id'], 'images/thumbnail/' + feat['nome_file'])
+        name = self._photo_name(feat)
+        if name is None:
+            cb(None)
+            return
+        path = task_api(int(ctx['project_id']), ctx['task_id'], 'images/thumbnail/' + quote(name))
         client.get_bytes(path, lambda data, err: cb(data if err is None else None), {'size': size})
 
     def verify_originals(self, layer_id, progress_cb=None, done_cb=None, parallel=4):
@@ -915,7 +951,8 @@ class Controller(QObject):
         if client is None:
             self.ui.message('warn', T('Collegati al server per verificare le foto'))
             return
-        todo = [(f.id(), f['nome_file']) for f in layer.getFeatures()]
+        todo = [(f.id(), self._photo_name(f)) for f in layer.getFeatures()]
+        todo = [t for t in todo if t[1] is not None]              # nomi non validi: ignorati
         state = {'i': 0, 'done': 0, 'yes': 0, 'no': 0, 'active': 0, 'stop': False}
         total = len(todo)
         self._verify_stop = state
@@ -929,7 +966,7 @@ class Controller(QObject):
                 if local:
                     got(fid, {'size': 0}, None)
                     continue
-                client.probe(task_api(int(ctx['project_id']), ctx['task_id'], 'images/download/' + name),
+                client.probe(task_api(int(ctx['project_id']), ctx['task_id'], 'images/download/' + quote(name)),
                              lambda info, err, fid=fid: got(fid, info, err))
             if state['active'] == 0 and (state['i'] >= total or state['stop']):
                 layer.triggerRepaint()

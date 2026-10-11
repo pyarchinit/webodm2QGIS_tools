@@ -365,4 +365,8 @@ EN = {
     'info': 'info',
     'attenzione': 'warning',
     'blocco': 'blocking',
+    'Nome file della foto non valido: {n}': 'Invalid photo file name: {n}',
+    "Per scaricare l'originale collegati al server {u} (salvato tra i tuoi server) e usa una sessione di import.": 'To download the original, connect to the server {u} (saved among your servers) and use an import session.',
+    'Il progetto vuole salvare i file in questa cartella: {p} - Confermi?': 'The project wants to save files in this folder: {p} - Confirm?',
+    "{u} usa HTTP senza cifratura e non e' un indirizzo locale: utente e password verrebbero inviati in chiaro sulla rete. Continuare comunque?": '{u} uses unencrypted HTTP and is not a local address: user name and password would be sent in clear text over the network. Continue anyway?',
 }

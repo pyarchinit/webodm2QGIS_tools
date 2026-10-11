@@ -12,7 +12,7 @@ from qgis.PyQt.QtCore import Qt, QUrl
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import QComboBox, QDockWidget, QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
-from ..core.urls import web_url
+from ..core.urls import same_origin, web_url
 from ..i18n import T
 from .icons import icon
 
@@ -128,7 +128,11 @@ class WebViewerDock(QDockWidget):
         if not path.startswith('/login'):
             self._login_tried = False
             return
-        if self._login_tried or self.ctl.server is None:
+        if self._login_tried or self.ctl.server is None or self.ctl.client is None:
+            return
+        # le credenziali si consegnano SOLO alla pagina di accesso del server scelto: se la vista e' finita su un
+        # altro sito (link, reindirizzamento) con un percorso /login, non si inserisce nulla
+        if not same_origin(self._view.url().toString(), self.ctl.client.base):
             return
         creds = self.ctl._creds_for(self.ctl.server)()
         if not creds:

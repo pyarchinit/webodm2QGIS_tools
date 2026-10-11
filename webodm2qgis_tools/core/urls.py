@@ -30,6 +30,16 @@ def is_local_host(url):
     return h in ('localhost', '127.0.0.1', '::1') or h.endswith('.localhost')
 
 
+def same_origin(a, b):
+    """Stesso schema, host e porta (con le porte predefinite). Serve prima di consegnare credenziali a una pagina."""
+    def key(u):
+        p = urlsplit(u or '')
+        port = p.port or {'http': 80, 'https': 443}.get(p.scheme)
+        return (p.scheme, (p.hostname or '').lower(), port)
+    ka, kb = key(a), key(b)
+    return bool(ka[0] and ka[1]) and ka == kb
+
+
 def plain_http_remote(url):
     """True se la password viaggerebbe in chiaro verso un host non locale."""
     return urlsplit(url).scheme == 'http' and not is_local_host(url)

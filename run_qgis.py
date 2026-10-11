@@ -36,8 +36,8 @@ def run(args):
         print('QGIS 4 non trovato (imposta QGIS4_ROOT)')
         return 2
     bat = os.path.join(root, 'bin', 'python-qgis.bat')
-    cmd = 'call "%s" %s' % (bat, ' '.join('"%s"' % a for a in args))
-    return subprocess.call(cmd, shell=True, env=clean_env())
+    # senza shell=True: gli argomenti non passano da una riga di comando da interpretare
+    return subprocess.call(['cmd', '/c', 'call', bat] + [str(a) for a in args], env=clean_env())
 
 
 def run_gui(script, profile_dir, extra_env=None, timeout=240):

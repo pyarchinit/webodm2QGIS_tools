@@ -1,4 +1,6 @@
 """Galleria degli scatti e prospetti prodotti dal plugin WebODM (miniature + metadati)."""
+import html
+
 from qgis.PyQt.QtCore import QSize, Qt
 from qgis.PyQt.QtGui import QIcon, QPixmap
 from qgis.PyQt.QtWidgets import (QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QListView, QListWidget,
@@ -182,7 +184,7 @@ class ShotsPanel(QWidget):
             self.detail.setText('')
             return
         m = p.meta
-        lines = ['<b>%s</b>' % p.label, m.get('label') or m.get('view') or '']
+        lines = ['<b>%s</b>' % html.escape(str(p.label)), html.escape(str(m.get('label') or m.get('view') or ''))]
         if m.get('size_m'):
             lines.append(T('{w:g} x {h:g} m, {px}', w=m['size_m'][0], h=m['size_m'][1],
                            px='%d x %d px' % tuple(m.get('size_px') or (0, 0))))

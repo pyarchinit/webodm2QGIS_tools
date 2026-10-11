@@ -1,4 +1,6 @@
 """Pannello principale: server, sessione di import, progetto/task, prodotti, scatti."""
+import html
+
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtGui import QGuiApplication
 from qgis.PyQt.QtWidgets import (QComboBox, QCompleter, QDockWidget, QHBoxLayout, QLabel, QMenu, QMessageBox,
@@ -241,7 +243,7 @@ class MainDock(QDockWidget):
         s = self.ctl.session
         if s.valid():
             short = s.folder if len(s.folder) <= 38 else '...' + s.folder[-35:]
-            self.session_lab.setText('<b>%s</b><br><small>%s</small>' % (s.name, short))
+            self.session_lab.setText('<b>%s</b><br><small>%s</small>' % (html.escape(s.name), html.escape(short)))
             self.session_lab.setToolTip(s.root or s.folder)
         else:
             self.session_lab.setText('<i>%s</i>' % T('(da scegliere al primo caricamento)'))

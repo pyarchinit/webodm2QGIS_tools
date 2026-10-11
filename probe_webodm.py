@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Prova in sola lettura le rotte che usa il plugin QGIS contro un WebODM VERO (spike della fase 0).
 
-    python probe_webodm.py http://localhost:29800 admin [password]
+    python probe_webodm.py http://127.0.0.1:29800 admin      (la password si chiede, oppure variabile WEBODM_PASSWORD)
 
-Se la password manca la chiede. Non scrive nulla sul server. Stampa per ogni rotta: stato HTTP e una riga di
+Non scrive nulla sul server. Stampa per ogni rotta: stato HTTP e una riga di
 sintesi, e a fine corsa dice cosa non coincide con le ipotesi del plugin.
 """
 import getpass
+import os
 import json
 import sys
 import urllib.error
@@ -35,7 +36,8 @@ def main():
         print(__doc__)
         return 2
     base, user = sys.argv[1].rstrip('/'), sys.argv[2]
-    pw = sys.argv[3] if len(sys.argv) > 3 else getpass.getpass('Password: ')
+    # mai la password come argomento (resterebbe nella cronologia della shell e nell'elenco dei processi)
+    pw = os.environ.get('WEBODM_PASSWORD') or getpass.getpass('Password: ')
     problems = []
     st, body, _ = call(base, '/api/token-auth/', data={'username': user, 'password': pw})
     print('POST /api/token-auth/            ->', st)

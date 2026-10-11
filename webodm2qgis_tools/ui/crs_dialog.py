@@ -1,4 +1,6 @@
 """Avvisi su CRS/EPSG/georiferimento con scelta guidata."""
+import html
+
 from qgis.gui import QgsProjectionSelectionWidget
 from qgis.PyQt.QtWidgets import (QButtonGroup, QDialog, QDialogButtonBox, QLabel, QRadioButton, QVBoxLayout,
                                  QWidget, QHBoxLayout)
@@ -20,11 +22,11 @@ class CrsDialog(QDialog):
         self.alerts = alerts
         self.file_crs, self.project_crs = file_crs, project_crs
         lay = QVBoxLayout(self)
-        head = QLabel('<b>%s</b>' % product.label)
+        head = QLabel('<b>%s</b>' % html.escape(str(product.label)))
         lay.addWidget(head)
         for a in alerts:
             lab = QLabel('<span style="color:%s"><b>%s %s</b></span> %s' % (
-                _COLORS[a.level], a.code, T(_TAGS[a.level]).upper(), a.text.replace('\n', '<br>')))
+                _COLORS[a.level], a.code, T(_TAGS[a.level]).upper(), html.escape(a.text).replace('\n', '<br>')))
             lab.setWordWrap(True)
             lay.addWidget(lab)
 
