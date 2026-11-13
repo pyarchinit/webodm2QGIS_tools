@@ -396,4 +396,5 @@ EN = {
     'Nuovo layer PolygonZ...': 'New PolygonZ layer...',
     'Crea un GeoPackage PolygonZ nel CRS della nuvola e lo usa come pianta': 'Creates a PolygonZ GeoPackage in the point cloud CRS and uses it as the plan layer',
     'Nessun layer adatto come pianta: serve un layer di poligoni o linee con la Z (PolygonZ o LineStringZ) in un CRS in metri. Premi "Nuovo layer PolygonZ..." per crearne uno.': 'No layer is suitable as plan: a polygon or line layer with Z (PolygonZ or LineStringZ) in a CRS in metres is needed. Press "New PolygonZ layer..." to create one.',
+    "Nel progetto non c'era un layer con la Z: ho creato {p} (PolygonZ, {c}) e lo uso come pianta.": 'The project had no layer with Z: I created {p} (PolygonZ, {c}) and I am using it as the plan layer.',
 }

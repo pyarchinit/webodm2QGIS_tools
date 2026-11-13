@@ -57,6 +57,39 @@ class WallDialog(QDialog):
         form.addRow(bb)
         self.setMinimumWidth(560)
         self._filter()
+        if self.plan.currentLayer() is None:
+            self._auto_layer()
+
+    def _plan_crs(self):
+        cloud = self.cloud.currentLayer()
+        return cloud.crs() if cloud is not None and cloud.crs().isValid() else QgsProject.instance().crs()
+
+    def _auto_layer(self):
+        """Nessun layer con Z nel progetto: ne crea uno (o riapre quello creato l'altra volta) senza chiedere."""
+        crs = self._plan_crs()
+        if not crs.isValid() or crs.isGeographic():
+            return
+        folder = self.folder or QgsProject.instance().homePath() or os.path.expanduser('~')
+        path, n = os.path.join(folder, 'pianta_3d.gpkg'), 1
+        while True:
+            if not os.path.exists(path):
+                try:
+                    lyr = wall_view.create_plan_layer(path, crs)
+                except RuntimeError as e:
+                    self.note.setText(str(e))
+                    return
+                break
+            lyr = QgsVectorLayer('%s|layername=%s' % (path, os.path.splitext(os.path.basename(path))[0]),
+                                 os.path.splitext(os.path.basename(path))[0], 'ogr')
+            if lyr.isValid() and not wall_view.plan_layer_problem(lyr) and lyr.crs() == crs:
+                break                                    # quello creato l'altra volta: si riusa
+            n += 1
+            path = os.path.join(folder, 'pianta_3d_%d.gpkg' % n)
+        QgsProject.instance().addMapLayer(lyr)
+        self._filter()
+        self.plan.setLayer(lyr)
+        self.note.setText(T('Nel progetto non c\'era un layer con la Z: ho creato {p} (PolygonZ, {c}) e lo uso come '
+                            'pianta.', p=path, c=crs.authid()))
 
     def _filter(self):
         """Toglie dalla tendina i layer che non possono fare da pianta e ne tiene il motivo."""
@@ -82,8 +115,7 @@ class WallDialog(QDialog):
         self.note.setText('\n'.join(lines))
 
     def _new_layer(self):
-        cloud = self.cloud.currentLayer()
-        crs = cloud.crs() if cloud is not None and cloud.crs().isValid() else QgsProject.instance().crs()
+        crs = self._plan_crs()
         start = os.path.join(self.folder or QgsProject.instance().homePath() or os.path.expanduser('~'),
                              'pianta_3d.gpkg')
         path, _ = QFileDialog.getSaveFileName(self, T('Nuovo layer PolygonZ...'), start, 'GeoPackage (*.gpkg)')
