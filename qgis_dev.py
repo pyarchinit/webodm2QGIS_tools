@@ -110,16 +110,17 @@ def check(run_tests=True):
         raise SystemExit('requirements.txt non ammesso')
     if not run_tests:
         return
-    for test in ('test_core.py', 'test_i18n.py'):
+    for test in ('test_core.py', 'test_wall.py', 'test_i18n.py'):
         print('== tests/' + test)
         subprocess.run([sys.executable, os.path.join(HERE, 'tests', test)], check=True)
     import run_qgis
     if run_qgis.find_qgis() is None:
         print('--  QGIS 4 non trovato: test di integrazione saltato (imposta QGIS4_ROOT)')
         return
-    print('== tests/test_integration.py (dentro QGIS 4)')
-    if run_qgis.run([os.path.join(HERE, 'tests', 'test_integration.py')]) != 0:
-        raise subprocess.CalledProcessError(1, ['test_integration.py'])
+    for test in ('test_integration.py', 'test_wall_qgis.py'):
+        print('== tests/%s (dentro QGIS 4)' % test)
+        if run_qgis.run([os.path.join(HERE, 'tests', test)]) != 0:
+            raise subprocess.CalledProcessError(1, [test])
 
 
 def bump():

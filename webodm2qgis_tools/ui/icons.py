@@ -21,7 +21,8 @@ _PATHS = {
     'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     'folder': '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     'open': '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
-    'download': '<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
+    'wall': '<path d="M3 20l5-3V5L3 8zM8 5l13 1v12l-13-1"/><path d="M11 9l6 .5M11 13l7 .5"/>',
+    'download':'<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
 }
 _cache = {}
 

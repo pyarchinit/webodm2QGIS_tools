@@ -62,6 +62,7 @@ class WebODM2QGISPlugin:
         self.photo_panel = None
         self.viewer = None
         self.photo_tool = None
+        self.wall_flow = None
 
     # --- ciclo di vita -------------------------------------------------------------------------
     def initGui(self):
@@ -107,6 +108,9 @@ class WebODM2QGISPlugin:
         runtime.controller = None
         if self.iface.mapCanvas().mapTool() is self.photo_tool:
             self.iface.mapCanvas().unsetMapTool(self.photo_tool)
+        if self.wall_flow is not None:
+            self.wall_flow.unload()
+            self.wall_flow = None
         for a in self.actions:
             self.iface.removePluginMenu('&' + TITLE, a)
         if self.menu is not None:
@@ -161,6 +165,9 @@ class WebODM2QGISPlugin:
             ('phototool', T('Strumento Foto'), self.toggle_photo_tool, 'photo_tool',
              T('Clic su un punto di scatto: mostra la foto. Doppio clic: apre l\'originale'), True, True, True),
             ('shots', T('Scatti e prospetti'), self.show_shots, 'shots', '', False, True, True),
+            ('wall', T('Disegna su una parete (prova)'), self.draw_on_wall, 'wall',
+             T('Traccia un muro in pianta, disegna sulla sua sezione: gli oggetti vanno in 3D nel layer della pianta'),
+             False, True, True),
             None,
             ('viewer', T('Visualizzatore WebODM'), lambda: self.open_viewer('3d'), 'viewer', '', False, True, True),
             ('crsrep', T('Verifica CRS del progetto'), self.crs_report, 'crs', '', False, True, False),
@@ -236,6 +243,12 @@ class WebODM2QGISPlugin:
             self.photo_panel.show()
         elif canvas.mapTool() is self.photo_tool:
             canvas.unsetMapTool(self.photo_tool)
+
+    def draw_on_wall(self):
+        if self.wall_flow is None:
+            from .ui.wall_flow import WallFlow
+            self.wall_flow = WallFlow(self.iface, self.ctl, self.iface.mainWindow())
+        self.wall_flow.start()
 
     def show_shots(self):
         self.dock.show()
