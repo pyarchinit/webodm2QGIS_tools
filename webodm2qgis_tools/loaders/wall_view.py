@@ -128,6 +128,28 @@ def plan_layer_problem(layer):
     return ''
 
 
+def create_plan_layer(path, crs, geometry='PolygonZ', name=None):
+    """Nuovo GeoPackage per la pianta (PolygonZ o LineStringZ) con le colonne `classe`, `note` e `parete`.
+    -> layer aperto, oppure solleva RuntimeError."""
+    from qgis.core import QgsVectorFileWriter
+    name = name or os.path.splitext(os.path.basename(path))[0]
+    mem = QgsVectorLayer('%s?crs=%s&field=classe:string(50)&field=note:string(254)&field=%s:string(32)'
+                         % (geometry, crs.authid() or 'EPSG:4326', FIELD), name, 'memory')
+    mem.setCrs(crs)
+    opts = QgsVectorFileWriter.SaveVectorOptions()
+    opts.driverName = 'GPKG'
+    opts.layerName = name
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    err, msg, _out, _lyr = QgsVectorFileWriter.writeAsVectorFormatV3(
+        mem, path, QgsProject.instance().transformContext(), opts)
+    if err != QgsVectorFileWriter.WriterError.NoError:
+        raise RuntimeError(T('Non riesco a scrivere {p}', p=path) + (': ' + msg if msg else ''))
+    lyr = QgsVectorLayer('%s|layername=%s' % (path, name), name, 'ogr')
+    if not lyr.isValid():
+        raise RuntimeError(T('QGIS non riesce ad aprire {f}', f=path))
+    return lyr
+
+
 def ensure_wall_field(layer):
     """Aggiunge la colonna `parete` al layer della pianta se manca. -> indice della colonna."""
     idx = layer.fields().indexOf(FIELD)

@@ -379,7 +379,6 @@ EN = {
     'Il layer {n} non ha geometrie.': 'Layer {n} has no geometries.',
     'Il layer {n} non ha la Z: serve un layer PolygonZ o LineStringZ.': 'Layer {n} has no Z: a PolygonZ or LineStringZ layer is needed.',
     'Layer della pianta (con Z)': 'Plan layer (with Z)',
-    'Nessun layer adatto: crea un GeoPackage PolygonZ o LineStringZ nel CRS della mappa.': 'No suitable layer: create a PolygonZ or LineStringZ GeoPackage in the map CRS.',
     'Nessun punto della nuvola entro {t} m dalla traccia.': 'No point of the cloud within {t} m of the trace.',
     'Non riesco a scrivere {p}': 'Cannot write {p}',
     'Non riesco ad aggiungere la colonna {f} al layer {n}.': 'Cannot add column {f} to layer {n}.',
@@ -394,4 +393,7 @@ EN = {
     'Traccia la parete in pianta: clic sui vertici, clic destro per finire, Esc annulla.': 'Trace the wall in plan: click the vertices, right click to finish, Esc cancels.',
     'Traccia lunga {m:.2f} m. Si disegna sulla sezione della nuvola; gli oggetti finiscono nel layer della pianta, in 3D.': 'Trace {m:.2f} m long. You draw on the point cloud section; the features end up in the plan layer, in 3D.',
     'Traccia un muro in pianta, disegna sulla sua sezione: gli oggetti vanno in 3D nel layer della pianta': 'Trace a wall in plan, draw on its section: the features go in 3D into the plan layer',
+    'Nuovo layer PolygonZ...': 'New PolygonZ layer...',
+    'Crea un GeoPackage PolygonZ nel CRS della nuvola e lo usa come pianta': 'Creates a PolygonZ GeoPackage in the point cloud CRS and uses it as the plan layer',
+    'Nessun layer adatto come pianta: serve un layer di poligoni o linee con la Z (PolygonZ o LineStringZ) in un CRS in metri. Premi "Nuovo layer PolygonZ..." per crearne uno.': 'No layer is suitable as plan: a polygon or line layer with Z (PolygonZ or LineStringZ) in a CRS in metres is needed. Press "New PolygonZ layer..." to create one.',
 }

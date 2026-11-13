@@ -37,7 +37,7 @@ class WallFlow(QObject):
         canvas = self.iface.mapCanvas()
         canvas.unsetMapTool(self.tool)
         length = sum(a.distance(b) for a, b in zip(pts, pts[1:]))
-        dlg = WallDialog(length, self.iface.mainWindow())
+        dlg = WallDialog(length, self._folder(), self.iface.mainWindow())
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         plan, cloud, tol, px = dlg.values()

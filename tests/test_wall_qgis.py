@@ -107,6 +107,9 @@ else:
 
 cloud = open_cloud(cloud_path)
 check(cloud is not None, 'nuvola aperta e indicizzata')
+gp = wv.create_plan_layer(os.path.join(TMP, 'pianta_3d.gpkg'), CRS)
+check(gp.isValid() and wv.plan_layer_problem(gp) == '' and gp.fields().indexOf('parete') >= 0,
+      'nuovo GeoPackage PolygonZ adatto come pianta')
 plan = plan_layer()
 check(wv.plan_layer_problem(plan) == '', 'layer della pianta accettato')
 check(wv.plan_layer_problem(QgsVectorLayer('Polygon?crs=EPSG:25832', 'x', 'memory')) != '', 'layer senza Z rifiutato')
