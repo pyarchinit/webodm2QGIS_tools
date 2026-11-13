@@ -27,6 +27,23 @@ def safe_filename(name, exts=None, maxlen=200):
     return name
 
 
+def drop_stale_copc(path):
+    """QGIS (provider pdal) indicizza 'x.laz' in 'x.copc.laz' accanto al file e, se lo trova, riapre quello
+    senza guardare la sorgente. Se 'x.laz' e' stato riscaricato dopo, l'indice mostra la nuvola vecchia:
+    lo cancella. True se l'ha cancellato."""
+    root, ext = os.path.splitext(path)
+    if ext.lower() not in ('.laz', '.las') or root.lower().endswith('.copc'):
+        return False
+    copc = root + '.copc.laz'
+    try:
+        if os.path.isfile(copc) and os.path.getmtime(copc) < os.path.getmtime(path):
+            os.remove(copc)
+            return True
+    except OSError:
+        pass                    # indice aperto da un altro layer: QGIS lo usera' com'e'
+    return False
+
+
 def safe_join(base, *parts):
     """base/parts se resta dentro base, altrimenti None."""
     base_real = os.path.realpath(base)

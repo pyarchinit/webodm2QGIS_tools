@@ -119,6 +119,31 @@ def plugin_export_products(data, plugin_epsg=None):
     return out
 
 
+_KIND_DIR = {'raster': 'raster', 'pointcloud': 'nuvola', 'vector': 'vettori', 'photos': 'foto', 'model': 'mesh',
+             'shot': 'scatti', 'archive': 'download', 'document': 'documenti', 'image': 'immagini'}
+
+
+def download_subdir(product):
+    """Sottocartella della sessione in cui scaricare il prodotto. Gli export del plugin WebODM vanno SEMPRE
+    in 'export_plugin/', anche quelli al primo livello: 'georeferenced_model.laz' del plugin ha lo stesso nome
+    dell'asset ODM e, nella stessa cartella, lo sovrascriverebbe (e QGIS riaprirebbe il vecchio indice COPC)."""
+    if 'subdir' in product.meta:
+        sub = product.meta['subdir']
+        return os.path.join('export_plugin', *sub.split('/')) if sub else 'export_plugin'
+    return _KIND_DIR.get(product.kind, 'altro')
+
+
+# pulsante "Carica nuvola di punti": prima la nuvola georiferita dal plugin WebODM, poi quella di ODM
+CLOUD_KEYS = ('plugin:out:georeferenced_model.laz', 'plugin:out:georeferenced_model.las',
+              'georeferenced_model.laz', 'georeferenced_model.las')
+
+
+def first_by_keys(products, keys):
+    """Il primo prodotto nell'ordine di priorita' di `keys`, None se nessuno c'e'."""
+    by_key = {p.key: p for p in products}
+    return next((by_key[k] for k in keys if k in by_key), None)
+
+
 def plugin_shot_products(data):
     """Risposta di .../task/<id>/ortho del plugin WebODM -> un prodotto per scatto (il TIFF), con gli
     altri formati in `extra_files` e i metadati in `meta`."""

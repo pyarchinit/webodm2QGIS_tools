@@ -208,14 +208,22 @@ class Controller(QObject):
                 except (KeyError, TypeError, ValueError):
                     continue
             self.projectsLoaded.emit(self.projects)
+            pid = self.selection.project_id
+            if pid is not None and any(p.id == pid for p in self.projects):
+                self.select_project(pid, keep_task=True)      # progetto ripristinato: carica i suoi task
         self.client.get_json('/api/projects/', done, {'ordering': '-created_at'})
 
-    def select_project(self, project_id):
+    def select_project(self, project_id, keep_task=False):
+        """keep_task: riprendo un progetto ripristinato dal file .qgz, il task salvato resta selezionato."""
         self.selection.project_id = project_id
-        self.selection.task_id = ''
-        self.tasks, self.task, self.products = [], None, []
+        keep = self.selection.task_id if keep_task else ''
+        self.selection.task_id = keep
+        self.tasks = []
+        if not keep:
+            self.task, self.products = None, []
         self.tasksLoaded.emit([])
-        self.productsChanged.emit()
+        if not keep:
+            self.productsChanged.emit()
         if project_id is None or self.client is None:
             return
         gen = self._bump()
@@ -235,6 +243,11 @@ class Controller(QObject):
                 except (KeyError, TypeError, ValueError):
                     continue
             self.tasksLoaded.emit(self.tasks)
+            if keep and any(t.id == keep for t in self.tasks):
+                self.select_task(keep)
+            elif keep:
+                self.selection.task_id = ''
+                self.tasksLoaded.emit(self.tasks)
         self.client.get_json('/api/projects/%d/tasks/' % int(project_id), done, {'ordering': '-created_at'})
 
     def _bump(self):
@@ -400,11 +413,7 @@ class Controller(QObject):
         if product.kind == 'xyz':
             self._load_xyz(product, done)
             return
-        sub = {'raster': 'raster', 'pointcloud': 'nuvola', 'vector': 'vettori', 'photos': 'foto', 'model': 'mesh',
-               'shot': 'scatti', 'archive': 'download', 'document': 'documenti', 'image': 'immagini'}.get(product.kind, 'altro')
-        if product.meta.get('subdir'):
-            sub = os.path.join('export_plugin', product.meta['subdir'])
-        dest = self._dest(product, sub)
+        dest = self._dest(product, catalog.download_subdir(product))
         if dest is None:
             self.ui.message('crit', T('{p}: percorso di destinazione non valido', p=product.label))
             done()

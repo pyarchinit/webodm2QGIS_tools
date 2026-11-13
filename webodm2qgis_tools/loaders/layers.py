@@ -5,6 +5,7 @@ from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform, Qgs
                        QgsProviderRegistry, QgsRasterLayer, QgsVectorLayer)
 
 from ..core.models import CrsInfo
+from ..core.safety import drop_stale_copc
 from ..i18n import T
 
 # CRS ingegneristico locale (metri) per gli scatti non georiferiti: niente EPSG terrestre
@@ -63,6 +64,7 @@ def open_raster(path, name):
 def open_pointcloud(path, name):
     if 'pdal' not in QgsProviderRegistry.instance().providerList():
         return None
+    drop_stale_copc(path)        # altrimenti QGIS riapre l'indice di una versione precedente del file
     layer = QgsPointCloudLayer(path, name, 'pdal')
     return layer if layer.isValid() else None
 

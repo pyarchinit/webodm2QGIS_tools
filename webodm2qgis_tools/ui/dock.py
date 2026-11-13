@@ -151,7 +151,7 @@ class MainDock(QDockWidget):
         c.connectionChanged.connect(self._connection)
         c.projectsLoaded.connect(self._fill_projects)
         c.tasksLoaded.connect(self._fill_tasks)
-        c.taskLoaded.connect(lambda t: self._update_task_info())
+        c.taskLoaded.connect(self._task_loaded)
         c.productsChanged.connect(self._fill_products)
         c.sessionChanged.connect(self._update_session)
         c.busyChanged.connect(self._busy)
@@ -166,12 +166,20 @@ class MainDock(QDockWidget):
         self.servers.clear()
         for s in self.ctl.servers():
             self.servers.addItem('%s  (%s)' % (s.name or s.url, s.url), s)
-        if cur:
-            i = self.servers.findText(cur.url, Qt.MatchFlag.MatchContains)
-            if i >= 0:
-                self.servers.setCurrentIndex(i)
+        # prima il server realmente collegato, poi quello che era scelto
+        for url in ((self.ctl.server.url if self.ctl.server else ''), (cur.url if cur else '')):
+            if url and self._select_server(url):
+                break
         if not self.servers.count():
             self.servers.addItem(T('(nessun server: premi "...")'), None)
+
+    def _select_server(self, url):
+        for i in range(self.servers.count()):
+            d = self.servers.itemData(i)
+            if d is not None and d.url == url:
+                self.servers.setCurrentIndex(i)
+                return True
+        return False
 
     def _connect(self):
         s = self.servers.currentData()
@@ -184,6 +192,8 @@ class MainDock(QDockWidget):
         self.ctl.connect_server(s)
 
     def _connection(self, ok, text):
+        if ok and self.ctl.server:
+            self._select_server(self.ctl.server.url)     # la tendina mostra il server a cui si e' collegati
         self.status.setText(('<span style="color:#2f9e44">&#9679;</span> ' if ok else
                              '<span style="color:#c92a2a">&#9679;</span> ') + text)
 
@@ -223,11 +233,20 @@ class MainDock(QDockWidget):
         if tid:
             self.ctl.select_task(tid)
 
+    def _task_loaded(self, task):
+        """Le tendine seguono sempre il task realmente caricato, comunque sia stato scelto."""
+        i = self.task.findData(task.id)
+        if i >= 0 and self.task.currentIndex() != i:
+            self.task.blockSignals(True)
+            self.task.setCurrentIndex(i)
+            self.task.blockSignals(False)
+        self._update_task_info()
+
     def select_task_in_ui(self, task):
         """Dopo la scelta nella finestra del selettore."""
+        self.ctl.select_task(task.id)               # prima la selezione, poi le tendine: findData deve trovarla
         self._fill_projects(self.ctl.projects)
         self._fill_tasks(self.ctl.tasks)
-        self.ctl.select_task(task.id)
 
     def _update_task_info(self):
         t = self.ctl.task

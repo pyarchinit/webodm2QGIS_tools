@@ -8,7 +8,7 @@ from qgis.PyQt.QtWidgets import QDialog, QMenu, QMessageBox
 
 from . import i18n, runtime
 from .controller import Controller
-from .core import session as sess_mod
+from .core import catalog, session as sess_mod
 from .i18n import T
 from .loaders import layers, shots_points
 from .ui.dock import MainDock
@@ -154,7 +154,7 @@ class WebODM2QGISPlugin:
             None,
             ('panel', T('Pannello WebODM'), self.toggle_panel, 'panel', '', True, True, True),
             ('ortho', T('Carica ortofoto'), lambda: self.quick(('orthophoto.tif',)), 'ortho', '', False, True, True),
-            ('cloud', T('Carica nuvola di punti'), lambda: self.quick(('georeferenced_model.laz', 'georeferenced_model.las')),
+            ('cloud', T('Carica nuvola di punti'), lambda: self.quick(catalog.CLOUD_KEYS),
              'cloud', '', False, True, True),
             ('photos', T('Punti di scatto delle foto'), lambda: self.quick(('shots.geojson',)), 'photos',
              T('Importa la posizione di ogni foto'), False, True, True),
@@ -189,7 +189,7 @@ class WebODM2QGISPlugin:
         self.act_pick.setEnabled(self.ctl.client is not None)
         self.act_refresh.setEnabled(self.ctl.client is not None)
         self.act_ortho.setEnabled(ok and 'orthophoto.tif' in have)
-        self.act_cloud.setEnabled(ok and bool(have & {'georeferenced_model.laz', 'georeferenced_model.las'}))
+        self.act_cloud.setEnabled(ok and bool(have & set(catalog.CLOUD_KEYS)))
         self.act_photos.setEnabled(ok and 'shots.geojson' in have)
         self.act_shots.setEnabled(ok and any(p.kind == 'shot' for p in self.ctl.products))
         self.act_viewer.setEnabled(self.ctl.client is not None)
@@ -225,10 +225,9 @@ class WebODM2QGISPlugin:
         self.dock.setVisible(on)
 
     def quick(self, keys):
-        for p in self.ctl.products:
-            if p.key in keys:
-                self.ctl.load_products([p])
-                return
+        p = catalog.first_by_keys(self.ctl.products, keys)      # nell'ordine di priorita' di `keys`
+        if p is not None:
+            self.ctl.load_products([p])
 
     def toggle_photo_tool(self, on):
         canvas = self.iface.mapCanvas()

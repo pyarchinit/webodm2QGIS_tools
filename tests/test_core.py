@@ -100,6 +100,24 @@ exp = {'state': 'done', 'files': [{'name': 'scaled_model.laz', 'url': '/api/proj
 pe = catalog.plugin_export_products(exp)
 check([p.filename for p in pe] == ['scaled_model.laz', 'model.obj'], 'export: solo file sicuri con URL interno')
 check(pe[1].meta['subdir'] == 'scaled_textured_model', 'export: sottocartella conservata')
+# la nuvola del plugin (stesso nome dell'asset ODM) non deve finire nella cartella di quella ODM
+geo = catalog.plugin_export_products({'files': [{'name': 'georeferenced_model.laz', 'url': '/api/z'}]}, 25832)[0]
+check(catalog.download_subdir(geo) == 'export_plugin', 'export al primo livello in export_plugin/')
+check(catalog.download_subdir(pe[1]) == os.path.join('export_plugin', 'scaled_textured_model'), 'export in sottocartella')
+check(catalog.download_subdir(byk['georeferenced_model.laz']) == 'nuvola', 'asset ODM in nuvola/')
+check(catalog.first_by_keys([byk['georeferenced_model.laz'], geo], catalog.CLOUD_KEYS) is geo,
+      'toolbar: prima la nuvola georiferita dal plugin')
+check(catalog.first_by_keys([byk['georeferenced_model.laz']], catalog.CLOUD_KEYS) is byk['georeferenced_model.laz'],
+      'toolbar: senza plugin la nuvola ODM')
+with tempfile.TemporaryDirectory() as td:
+    laz, copc = os.path.join(td, 'm.laz'), os.path.join(td, 'm.copc.laz')
+    for f, t in ((copc, 1000), (laz, 2000)):
+        open(f, 'wb').close()
+        os.utime(f, (t, t))
+    check(safety.drop_stale_copc(laz) and not os.path.exists(copc), 'COPC piu\' vecchio del LAZ: cancellato')
+    open(copc, 'wb').close()
+    check(not safety.drop_stale_copc(laz) and os.path.exists(copc), 'COPC aggiornato: tenuto')
+    check(not safety.drop_stale_copc(copc), 'il COPC stesso non si tocca')
 base = '/api/projects/7/tasks/%s/assets/scaling_tool/ortho/' % TID
 ortho = {'results': [
     {'name': 'ortho_a', 'view': 'front', 'epsg': None, 'files': [{'name': 'ortho_a.tif', 'url': base + 'ortho_a.tif'},
